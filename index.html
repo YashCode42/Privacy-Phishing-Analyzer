@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <title>Privacy & Phishing Analyzer</title>
+    <style>
+        body { font-family: Arial; background: #1e272e; margin: 0; padding: 0; }
+        .container { max-width: 800px; margin: 40px auto; background: #ffffff; padding: 30px; border-radius: 8px; box-shadow: 0 12px 50px #1fffe5; }
+        h2 { color: #2c3e50; text-align: center; }
+        textarea, input[type=url] { width: 100%; padding: 10px; margin: 10px 0 20px 0; border-radius: 4px; border: 1px solid #000000; }
+        button { background: #2980b9; color: #fff; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #3498db; }
+        .result { background: #eafaf1; border: 1px solid #b2f2bb; padding: 10px; margin-top: 10px; border-radius: 4px; }
+        .error { background: #ffeaea; border: 1px solid #ffb2b2; color: #c0392b; padding: 10px; margin-top: 10px; border-radius: 4px; }
+        .admin-btn { float: right; margin-top: -40px; }
+        .modal { display: none; position: fixed; z-index: 10; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background: rgba(0,0,0,0.4); }
+        .modal-content { background: #fff; margin: 10% auto; padding: 20px; border-radius: 8px; width: 300px; box-shadow: 0 2px 8px #888; }
+        .close { color: #aaa; float: right; font-size: 24px; font-weight: bold; cursor: pointer; }
+        .clear-btn { background: #c0392b; margin-left: 10px; }
+        .clear-btn:hover { background: #e74c3c; }
+        
+        /* User Authentication Styles */
+        #authSection input {
+          
+            margin: 10px 0;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            width: calc(40% - 20px);
+
+        }
+        
+        #authSection button {
+            margin: 5px 5px 5px 0;
+            padding: 8px 16px;
+            font-size: 14px;
+            
+        }
+        
+        #authSection h3 {
+            margin-bottom: 15px;
+        }
+        
+        .auth-toggle {
+            background: #95a5a6;
+            margin-left: 10px;
+        }
+        
+        .auth-toggle:hover {
+            background: #7f8c8d;
+        }
+         /* Hide main content until login/skip */
+        #mainContent { display: none; }
+
+    
+
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- User Authentication Section -->
+    <div id="authSection" style="margin-bottom: 20px; padding: 15px; background: #ffffff; border-radius: 8px;text-align: center;">
+        <div id="loginForm" style="display: block;">
+            <h3 style="margin-top: 0; color: #2c3e50;">User Login</h3>
+            <form id="userLoginForm">
+                <input type="email" id="loginEmail" placeholder="Email" required><br>
+                <input type="password" id="loginPassword" placeholder="Password" required><br>
+                <button type="submit">Login</button>
+                <button type="button" onclick="showRegisterForm()">Register</button>
+                <button type="button" onclick="skipLogin()" style="background: #95a5a6;">Skip Login</button>
+            </form>
+        </div>
+        
+        <div id="registerForm" style="display: none;">
+            <h3 style="margin-top: 0; color: #2c3e50;">User Registration</h3>
+            <form id="userRegisterForm">
+                <input type="text" id="regName" placeholder="Full Name" required><br>
+                <input type="email" id="regEmail" placeholder="Email" required><br>
+                <input type="date" id="regDob" required><br>
+                <input type="password" id="regPassword" placeholder="Password (min 6 chars)" required><br>
+                <input type="password" id="regConfirmPassword" placeholder="Confirm Password" required><br>
+                <button type="submit">Register</button>
+                <button type="button" onclick="showLoginForm()">Back to Login</button>
+            </form>
+        </div>
+
+    </div>
+      <!-- Main Content Hidden Until Auth -->
+    <div id="mainContent">
+    <div style="text-align: right; margin-bottom: 20px;">
+      
+        <button class="admin-btn" onclick="window.location='admin.html'">Admin Login</button>
+    </div>
+    <div id="userInfo" style="text-align: center;">
+            <h3 style="margin-top: 0; color: #27ae60;">Welcome, <span id="userName"></span>!</h3>
+            <button onclick="logout()" style="background: #e74c3c;">Logout</button>
+        </div>
+
+
+       
+    <h2>Phishing Website Detector</h2>
+    <form id="phishingForm">
+        <input type="url" name="url" id="phishingUrl" placeholder="Website URL yahan dalein...">
+        <button type="submit">Check Karein</button>
+        <button type="button" class="clear-btn" onclick="clearResult('phishingResult')">Clear</button>
+    </form>
+    <div id="phishingResult"></div>
+
+
+<hr>
+<form id="policyForm">
+  <h2>Privacy Policy URL Analyzer</h2>
+         <input type="url" id="policyUrl" name="url" placeholder="https://example.com/privacy">
+         <button type="submit">Analyze Karein</button>
+         <button type="button" class="clear-btn" onclick="clearResult()">Clear</button>
+    <h2>Privacy Policy & Terms Analyzer</h2>
+      <div style="text-align: right;"> 
+        <select id="policyType" style="text-align:left;">
+        <option value="privacy_policy">Privacy Policy</option>
+        <option value="terms_of_service">Terms of Service</option>
+        <option value="other">Other Document</option>
+      </select> </div> 
+     
+      <div id="file-upload">
+        <input type="file" id="fileInput" accept=".txt">
+        </div>
+      <textarea name="text" id="policyText" rows="6" placeholder="Paste your Privacy Policy or Terms & Conditions below or upload a file:"></textarea>
+      <button type="submit">Analyze Karein</button>
+      <button type="button" class="clear-btn" onclick="clearResult()">Clear</button>
+      <button id="viewReportsBtn" type="button" onclick="window.location='view_reports.php'" style="background: #17a2b8; margin-top:10px; display:none;">📊 Download Reports</button>
+    </form>
+
+<div id="policyResult"></div> 
+</div>
+</div>
+<!-- Popup Section -->
+<div id="popupModal" class="modal">
+<script>
+
+
+
+
+        // Get elements
+         const fileInput = document.getElementById('fileInput');
+        const policyText = document.getElementById('policyText');
+        // Read text from file
+         fileInput.addEventListener('change', function(e) {
+         const file = e.target.files[0];
+        if (!file) return;
+
+         const reader = new FileReader();
+         reader.onload = function(evt) {
+          policyText.value = evt.target.result;
+           };
+           reader.readAsText(file);
+          });
+
+
+let currentUser = null;
+
+function showRegisterForm() {
+    document.getElementById('loginForm').style.display = 'none';
+    document.getElementById('registerForm').style.display = 'block';
+    document.getElementById('userInfo').style.display = 'none';
+}
+
+function showLoginForm() {
+    document.getElementById('loginForm').style.display = 'block';
+    document.getElementById('registerForm').style.display = 'none';
+    document.getElementById('userInfo').style.display = 'none';
+}
+
+function skipLogin() {
+    currentUser = { name: 'Guest User' };
+    document.getElementById('authSection').style.display = 'none';
+    document.getElementById('viewReportsBtn').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'block';
+}
+
+const userRegisterForm = document.getElementById('userRegisterForm');
+userRegisterForm.onsubmit = async function(e) {
+    e.preventDefault();
+    const formData = new FormData();
+    formData.append('name', document.getElementById('regName').value);
+    formData.append('email', document.getElementById('regEmail').value);
+    formData.append('dob', document.getElementById('regDob').value);
+    formData.append('password', document.getElementById('regPassword').value);
+    formData.append('confirm_password', document.getElementById('regConfirmPassword').value);
+    try {
+        const res = await fetch('user_register.php', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (data.success) {
+            alert(data.message);
+            showLoginForm();
+            userRegisterForm.reset();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    } catch (err) {
+        alert('Registration failed: ' + err.message);
+    }
+};
+
+const userLoginForm = document.getElementById('userLoginForm');
+userLoginForm.onsubmit = async function(e) {
+    e.preventDefault();
+    const formData = new FormData();
+    formData.append('email', document.getElementById('loginEmail').value);
+    formData.append('password', document.getElementById('loginPassword').value);
+    try {
+        const res = await fetch('user_login.php', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (data.success) {
+            currentUser = data.user;
+            document.getElementById('userName').textContent = currentUser.name;
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('registerForm').style.display = 'none';
+            document.getElementById('userInfo').style.display = 'block';
+            document.getElementById('viewReportsBtn').style.display = 'inline-block';
+            userLoginForm.reset();
+            document.getElementById('authSection').style.display = 'none';
+            document.getElementById('mainContent').style.display = 'block';
+        } else {
+            alert('Login failed: ' + data.message);
+        }
+    } catch (err) {
+        alert('Login failed: ' + err.message);
+    }
+};
+
+async function logout() {
+    try {
+        const res = await fetch('user_logout.php');
+        const data = await res.json();
+        if (data.success) {
+            currentUser = null;
+            document.getElementById('authSection').style.display = 'block';
+            document.getElementById('mainContent').style.display = 'none';
+            document.getElementById('viewReportsBtn').style.display = 'none';
+            showLoginForm();
+            alert('Logout successful!');
+        }
+    } catch (err) {
+        alert('Logout failed: ' + err.message);
+    }
+};
+// Logout
+async function logout() {
+    try {
+        const res = await fetch('user_logout.php');
+        const data = await res.json();
+        
+        if (data.success) {
+            currentUser = null;
+            document.getElementById('authSection').style.display = 'block';
+            document.getElementById('viewReportsBtn').style.display = 'none';
+            showLoginForm();
+            alert('Logout successful!');
+        }
+    } catch (err) {
+        alert('Logout failed: ' + err.message);
+    }
+}
+
+const policyForm = document.getElementById('policyForm');
+policyForm.onsubmit = async function(e) {
+    e.preventDefault();
+    const text = document.getElementById('policyText').value.trim();
+    const policyUrl = document.getElementById('policyUrl').value.trim();
+    document.getElementById('policyResult').innerHTML = '';
+    const policyType = document.getElementById('policyType').value;
+    const userName = currentUser ? currentUser.name : 'Guest User';
+    const userEmail = currentUser ? currentUser.email : 'guest@example.com';
+
+    const formData = new FormData();
+    if (text) formData.append('text', text);
+    if (policyUrl) formData.append('url', policyUrl);
+    formData.append('policy_type', policyType);
+    formData.append('user_name', userName);
+    formData.append('user_email', userEmail);
+
+    const res = await fetch('analyze_policy.php', {
+        method: 'POST',
+        body: formData
+    });
+    const data = await res.json();
+    let totalScore = 0;
+    let html = '';
+    if (data.success) {
+        if (data.count > 0) {
+            html += '<div class="result" style="background:#ffeaea; border:1px solid #ffb2b2; color:#c0392b;"><b>⚠️ Risky Patterns Milen:</b><ul>';
+            data.matches.forEach((m, index) => {
+                // Individual pattern score from database risk_level
+                let patternScore = m.risk_level || 70; // Use database risk_level
+                totalScore += patternScore;
+                
+                let patternColor = 'orange';
+                let patternLabel = 'Medium Risk';
+                if (patternScore >= 100) {
+                    patternColor = 'red';
+                    patternLabel = 'High Risk';
+                } else if (patternScore >= 70) {
+                    patternColor = 'orange';
+                    patternLabel = 'Medium Risk';
+                } else if (patternScore >= 30) {
+                    patternColor = 'yellow';
+                    patternLabel = 'Low Risk';
+                } else {
+                    patternColor = 'green';
+                    patternLabel = 'Safe';
+                }
+                
+                html += `<li>
+                    <b style="color:#e74c3c;">${m.pattern}</b> - ${m.description || ''}
+                    <div style="margin:5px 0; padding:8px; border-radius:4px; background:${patternColor}; color:#fff; font-size:12px; display:inline-block;">
+                        ${patternLabel}: ${patternScore}%
+                    </div>
+                </li>`;
+            });
+            html += '</ul></div>';
+            
+            // Overall score calculation
+            let avgScore = Math.min(totalScore / data.count, 100);
+            let overallColor = 'green';
+            let overallLabel = 'Safe';
+            if (avgScore >= 100) {
+                overallColor = 'red';
+                overallLabel = 'High Risk';
+            } else if (avgScore >= 70) {
+                overallColor = 'orange';
+                overallLabel = 'Medium Risk';
+            } else if (avgScore >= 30) {
+                overallColor = 'yellow';
+                overallLabel = 'Low/Unknown Risk';
+            }
+            
+            html += `<div style="margin-top:15px;padding:15px;border-radius:8px;background:${overallColor};color:#fff;font-size:18px;text-align:center;">
+                <b>Overall Analysis Summary:</b><br>
+                <span style="font-size:32px;">${overallLabel}</span><br>
+                <span style="font-size:24px;">Average Score: ${Math.round(avgScore)}%</span><br>
+                <span style="font-size:16px;">Total Patterns Found: ${data.count}</span>
+                <br><br>
+                <button onclick="downloadReport(${data.report_id})" style="background:#28a745; padding:10px 20px; border:none; border-radius:5px; color:white; cursor:pointer;">
+                    📄 Download Report
+                </button>
+            </div>`;
+        } else {
+            totalScore = 0;
+            html += '<div class="result" style="background:#eafaf1; border:1px solid #b2f2bb; color:#27ae60;">✅ Koi risky pattern nahi mila.</div>';
+            html += `<div style="margin-top:15px;padding:15px;border-radius:8px;background:green;color:#fff;font-size:18px;text-align:center;">
+                <b>Analysis Summary:</b><br>
+                <span style="font-size:32px;">Safe</span><br>
+                <span style="font-size:24px;">Score: 0%</span>
+            </div>`;
+        }
+    } else {
+        html += '<div class="error">' + data.message + '</div>';
+    }
+    document.getElementById('policyResult').innerHTML = html;
+};
+// Phishing Detector + VirusTotal
+const phishingForm = document.getElementById('phishingForm');
+phishingForm.onsubmit = async function(e) {
+    e.preventDefault();
+    const url = document.getElementById('phishingUrl').value;
+    document.getElementById('phishingResult').innerHTML = '';
+    // Local check
+    const res = await fetch('detect_phishing.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'url=' + encodeURIComponent(url)
+    });
+    const data = await res.json();
+    let localScore = 0;
+    let localHtml = '';
+    if (data.success) {
+        if (data.count > 0) {
+            localHtml += '<div class="result" style="background:#ffeaea; border:1px solid #ffb2b2; color:#c0392b;"><b>⚠️ Risky URLs/Patterns Milen:</b><ul>';
+            data.matches.forEach((m, index) => {
+                // Individual pattern score from database risk_level
+                let patternScore = m.risk_level || 70; // Use database risk_level
+                localScore = Math.max(localScore, patternScore);
+                
+                let patternColor = 'orange';
+                let patternLabel = 'Medium Risk';
+                if (patternScore >= 100) {
+                    patternColor = 'red';
+                    patternLabel = 'High Risk';
+                } else if (patternScore >= 70) {
+                    patternColor = 'orange';
+                    patternLabel = 'Medium Risk';
+                } else if (patternScore >= 30) {
+                    patternColor = 'yellow';
+                    patternLabel = 'Low Risk';
+                } else {
+                    patternColor = 'green';
+                    patternLabel = 'Safe';
+                }
+                
+                localHtml += `<li>
+                    <b style="color:#e74c3c;">${m.pattern}</b> - ${m.description || ''}
+                    <div style="margin:5px 0; padding:8px; border-radius:4px; background:${patternColor}; color:#fff; font-size:12px; display:inline-block;">
+                        ${patternLabel}: ${patternScore}%
+                    </div>
+                </li>`;
+            });
+            localHtml += '</ul></div>';
+        } else {
+            localScore = 0; // Safe
+            localHtml += '<div class="result" style="background:#eafaf1; border:1px solid #b2f2bb; color:#27ae60;">✅ Koi risky pattern nahi mila.</div>';
+        }
+    } else {
+        localHtml += '<div class="error">' + data.message + '</div>';
+    }
+    // VirusTotal API check
+    localHtml += '<div class="result"><b>VirusTotal Result:</b> <span id="vtStatus">Checking...</span></div>';
+    document.getElementById('phishingResult').innerHTML = localHtml;
+    // NOTE: Yahan apna VirusTotal API key dalein
+    const VT_API_KEY = '3077180e3c7677fceb84c0061205ff364ba41c422e90c8ba3a7fea40a1cd49b0';
+    let vtScore = 0;
+    let vtVerdict = '';
+    try {
+        const vtRes = await fetch('https://www.virustotal.com/api/v3/urls', {
+            method: 'POST',
+            headers: {
+                'x-apikey': VT_API_KEY,
+                'content-type': 'application/x-www-form-urlencoded'
+            },
+            body: 'url=' + encodeURIComponent(url)
+        });
+        const vtData = await vtRes.json();
+        if (vtData.data && vtData.data.id) {
+            // Get analysis result
+            const analysisRes = await fetch(`https://www.virustotal.com/api/v3/analyses/${vtData.data.id}`, {
+                headers: { 'x-apikey': VT_API_KEY }
+            });
+            const analysisData = await analysisRes.json();
+            let stats = analysisData.data.attributes.stats;
+            if (stats.malicious > 0 || stats.suspicious > 0) {
+                vtScore = 100; // Malicious
+                vtVerdict = `<span style='color:red;'>⚠️ Malicious/Suspicious (${stats.malicious} malicious, ${stats.suspicious} suspicious)</span>`;
+            } else if (stats.harmless > 0) {
+                vtScore = 0; // Safe
+                vtVerdict = `<span style='color:green;'>✅ Safe (${stats.harmless} harmless)</span>`;
+            } else {
+                vtScore = 30; // Unknown
+                vtVerdict = `<span style='color:orange;'>❓ Unknown/No Data</span>`;
+            }
+            document.getElementById('vtStatus').innerHTML = vtVerdict;
+        } else {
+            vtScore = 30;
+            document.getElementById('vtStatus').innerHTML = '❓ Result nahi mila.';
+        }
+    } catch (err) {
+        vtScore = 30;
+        document.getElementById('vtStatus').innerHTML = '❌ VirusTotal API error.';
+    }
+    // Wait a bit for VirusTotal result
+    setTimeout(() => {
+        showScoreCard(localScore, vtScore, data.count || 0);
+    }, 2000);
+};
+// Score Card & Summary
+function showScoreCard(localScore, vtScore, patternCount) {
+    // 0 = safe, 30 = unknown, 70 = risky, 100 = malicious
+    let total = Math.max(localScore, vtScore);
+    let color = 'green';
+    let label = 'Safe';
+    if (total >= 100) {
+        color = 'red';
+        label = 'High Risk (Malicious)';
+    } else if (total >= 70) {
+        color = 'orange';
+        label = 'Medium Risk';
+    } else if (total >= 30) {
+        color = 'yellow';
+        label = 'Low/Unknown Risk';
+    }
+    let percent = total;
+    let html = `<div style="margin-top:15px;padding:15px;border-radius:8px;background:${color};color:#fff;font-size:18px;text-align:center;">
+        <b>Overall Analysis Summary:</b><br>
+        <span style="font-size:32px;">${label}</span><br>
+        <span style="font-size:24px;">Score: ${percent}%</span><br>
+        <span style="font-size:16px;">Patterns Found: ${patternCount}</span>
+    </div>`;
+    document.getElementById('phishingResult').innerHTML += html;
+}
+// Download Report
+function downloadReport(reportId) {
+    if (reportId) {
+        window.open(`download_report.php?report_id=${reportId}`, '_blank');
+    } else {
+        alert('Report ID not available. Please analyze a policy first.');
+    }
+}
+
+// Clear result
+function clearResult(id) {
+    document.getElementById(id).innerHTML = '';
+}
+</script>
+</body>
+</html>

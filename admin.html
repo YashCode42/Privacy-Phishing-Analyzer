@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Panel - Risk Patterns</title>
+    <style>
+        body { font-family: Arial; background: #1e272e; margin: 0; padding: 0;  }
+        .container { max-width: 900px; margin: 40px auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 12px 50px #1fffe5; }
+        h2 { color: #2c3e50; }
+        input, textarea { max-width: 400%;width: 80%; padding: 8px; margin: 8px 0 16px 0; border-radius: 4px; border: 1px solid #ccc; }
+         select { max-width: 400%; padding: 8px; margin: 8px 0 16px 0; border-radius: 4px; border: 1px solid #ccc; }
+        button { background: #2980b9; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #3498db; }
+        .error { background: #ffeaea; border: 1px solid #ffb2b2; color: #c0392b; padding: 10px; margin-top: 10px; border-radius: 4px; }
+        .success { background: #eafaf1; border: 1px solid #b2f2bb; color: #27ae60; padding: 10px; margin-top: 10px; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #1e1c1c; padding: 8px; text-align: left; }
+        th { background: #f0f0f0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Admin Login</h2>
+    <form id="loginForm">
+        <input type="text" name="username" id="username" placeholder="Username">
+        <input type="password" name="password" id="password" placeholder="Password"><br>
+        <button type="submit">Login Karein</button>
+    </form>
+    <div id="loginMsg"></div>
+    <div id="adminPanel" style="display:none;">
+        <h2>Risk Patterns Management</h2>
+        <form id="addPatternForm">
+            <input type="text" id="pattern" placeholder="Pattern (keyword ya URL)">
+        <br>
+            <select id="type">
+                <option value="keyword">Keyword</option>
+                <option value="url">URL</option>
+            </select>
+            <hr>
+            <textarea id="description" placeholder="Description"></textarea>
+            <br>
+            <select id="risk_level">
+                <option value="100">High Risk (100%)</option>
+                <option value="70" selected>Medium Risk (70%)</option>
+                <option value="30">Low Risk (30%)</option>
+                <option value="0">Safe (0%)</option>
+            </select>
+            <button type="submit">Add Pattern</button>
+        </form>
+        <div id="patternMsg"></div>
+        <table id="patternsTable">
+            <thead>
+                <tr><th>ID</th><th>Pattern</th><th>Type</th><th>Description</th><th>Risk Level</th><th>Action</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+<script>
+// Admin Login
+const loginForm = document.getElementById('loginForm');
+loginForm.onsubmit = async function(e) {
+    e.preventDefault();
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+    const res = await fetch('admin_login_debug.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'username=' + encodeURIComponent(username) + '&password=' + encodeURIComponent(password)
+    });
+    const data = await res.json();
+    if (data.success) {
+        document.getElementById('loginMsg').innerHTML = '';
+        document.getElementById('loginForm').style.display = 'none';
+        document.getElementById('adminPanel').style.display = 'block';
+        loadPatterns();
+    } else {
+        document.getElementById('loginMsg').innerHTML = '<div class="error">' + data.message + '</div>';
+    }
+};
+// Load Patterns
+async function loadPatterns() {
+    const res = await fetch('manage_patterns.php');
+    const data = await res.json();
+    if (data.success) {
+        const tbody = document.querySelector('#patternsTable tbody');
+        tbody.innerHTML = '';
+        data.patterns.forEach(p => {
+            tbody.innerHTML += `<tr>
+                <td>${p.id}</td>
+                <td><input value="${p.pattern}" data-id="${p.id}" data-field="pattern"></td>
+                <td><select data-id="${p.id}" data-field="type"><option value="keyword" ${p.type==='keyword'?'selected':''}>Keyword</option><option value="url" ${p.type==='url'?'selected':''}>URL</option></select></td>
+                <td><input value="${p.description||''}" data-id="${p.id}" data-field="description"></td>
+                <td><select data-id="${p.id}" data-field="risk_level">
+                    <option value="100" ${p.risk_level==100?'selected':''}>High Risk (100%)</option>
+                    <option value="70" ${p.risk_level==70?'selected':''}>Medium Risk (70%)</option>
+                    <option value="30" ${p.risk_level==30?'selected':''}>Low Risk (30%)</option>
+                    <option value="0" ${p.risk_level==0?'selected':''}>Safe (0%)</option>
+                </select></td>
+                <td><button onclick="updatePattern(${p.id})">Update</button> <button onclick="deletePattern(${p.id})">Delete</button></td>
+            </tr>`;
+        });
+    }
+}
+// Add Pattern
+const addPatternForm = document.getElementById('addPatternForm');
+addPatternForm.onsubmit = async function(e) {
+    e.preventDefault();
+    const pattern = document.getElementById('pattern').value;
+    const type = document.getElementById('type').value;
+    const description = document.getElementById('description').value;
+    const risk_level = parseInt(document.getElementById('risk_level').value);
+    const res = await fetch('manage_patterns.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pattern, type, description, risk_level })
+    });
+    const data = await res.json();
+    if (data.success) {
+        document.getElementById('patternMsg').innerHTML = '<div class="success">Pattern add ho gaya.</div>';
+        addPatternForm.reset();
+        loadPatterns();
+    } else {
+        document.getElementById('patternMsg').innerHTML = '<div class="error">' + data.message + '</div>';
+    }
+};
+// Update Pattern
+window.updatePattern = async function(id) {
+    const row = document.querySelector(`#patternsTable input[data-id='${id}']`).parentNode.parentNode;
+    const pattern = row.querySelector("input[data-field='pattern']").value;
+    const type = row.querySelector("select[data-field='type']").value;
+    const description = row.querySelector("input[data-field='description']").value;
+    const risk_level = parseInt(row.querySelector("select[data-field='risk_level']").value);
+    const res = await fetch('manage_patterns.php', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, pattern, type, description, risk_level })
+    });
+    const data = await res.json();
+    if (data.success) {
+        loadPatterns();
+    }
+};
+// Delete Pattern
+window.deletePattern = async function(id) {
+    if (!confirm('Delete karna hai?')) return;
+    const res = await fetch('manage_patterns.php', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+    });
+    const data = await res.json();
+    if (data.success) {
+        loadPatterns();
+    }
+};
+</script>
+</body>
+</html>
